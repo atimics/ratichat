@@ -3,6 +3,7 @@ name = "ratichat"
 version = "0.1.0"
 description = "RatiChat - A context-aware AI chatbot with Matrix and Farcaster integration."
 authors = ["RatiChat Team <your-email@example.com>"]
+license = "MIT"
 readme = "README.md"
 package-mode = false
 
