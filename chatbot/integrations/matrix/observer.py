@@ -69,6 +69,8 @@ class MatrixObserver(Integration):
         self.channels_to_monitor = []
         self.intake_started_at = time.time()
         self.reply_receipts = {}
+        # Audit approval relay hook. Reactions go to plain code, never to the AI.
+        self.reaction_handler = None
 
         # Create store directory for Matrix client data
         self.store_path = Path("matrix_store")
@@ -120,7 +122,9 @@ class MatrixObserver(Integration):
         self.client.add_event_callback(self._on_redaction, (RedactionEvent, RedactedEvent, BadEvent))
 
         # Import required Matrix event types
-        from nio import InviteMemberEvent, RoomMemberEvent
+        from nio import InviteMemberEvent, ReactionEvent, RoomMemberEvent
+
+        self.client.add_event_callback(self._on_reaction, ReactionEvent)
 
         self.client.add_event_callback(self._on_invite, InviteMemberEvent)
         self.client.add_event_callback(self._on_membership_change, RoomMemberEvent)
@@ -253,9 +257,21 @@ class MatrixObserver(Integration):
         """Legacy stop method - use disconnect() instead."""
         await self.disconnect()
 
+    @staticmethod
+    def _is_private_room(room_id):
+        """Rooms the AI must not read: the admin room and the audit card room."""
+        return room_id in {settings.MATRIX_ADMIN_ROOM_ID, settings.RATIAUDIT_MATRIX_ROOM_ID} - {""}
+
+    async def _on_reaction(self, room, event):
+        if self.reaction_handler and room.room_id == settings.RATIAUDIT_MATRIX_ROOM_ID:
+            try:
+                await self.reaction_handler(room, event)
+            except Exception:
+                logger.exception("MatrixObserver: audit reaction handler failed")
+
     async def _on_message(self, room: MatrixRoom, event):
         """Handle incoming Matrix messages and update room details"""
-        if room.room_id == settings.MATRIX_ADMIN_ROOM_ID:
+        if self._is_private_room(room.room_id):
             return
         if settings.BOT_CAPABILITY_PROFILE == "matrix_steward":
             approved = {value.strip() for value in settings.PUBLIC_MATRIX_ROOM_IDS.split(",") if value.strip()}
@@ -456,7 +472,7 @@ class MatrixObserver(Integration):
             logger.warning("Matrix message edit needs another save attempt")
 
     async def _on_redaction(self, room, event):
-        if not self.awareness_store or room.room_id == settings.MATRIX_ADMIN_ROOM_ID:
+        if not self.awareness_store or self._is_private_room(room.room_id):
             return
         if settings.BOT_CAPABILITY_PROFILE == "matrix_steward":
             approved = {value.strip() for value in settings.PUBLIC_MATRIX_ROOM_IDS.split(",") if value.strip()}

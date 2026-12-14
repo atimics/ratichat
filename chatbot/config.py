@@ -99,6 +99,16 @@ class AppConfig(BaseSettings):
     PROACTIVE_PUBLIC_SOURCES_ENABLED: bool = False
     PROACTIVE_TIMEZONE: str = "America/Vancouver"
 
+    # ratiaudit lead approvals: a human approves each lead by reacting to a card
+    # in a private Discord channel or Matrix room. The AI is not in this path.
+    RATIAUDIT_REPO: str = "cenetex/ratiaudit"
+    RATIAUDIT_GITHUB_TOKEN: Optional[str] = None
+    RATIAUDIT_POLL_SECONDS: int = 300
+    RATIAUDIT_DISCORD_CHANNEL_ID: str = ""
+    RATIAUDIT_APPROVER_DISCORD_IDS: str = ""
+    RATIAUDIT_MATRIX_ROOM_ID: str = ""
+    RATIAUDIT_APPROVER_MATRIX_IDS: str = ""
+
     # Telegram
     TELEGRAM_BOT_TOKEN: Optional[str] = None
     TELEGRAM_ALLOWED_CHAT_IDS: str = ""

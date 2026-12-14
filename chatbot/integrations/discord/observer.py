@@ -34,6 +34,9 @@ class DiscordObserver(Integration):
             raise ValueError("DISCORD_MAX_MESSAGE_CHARS must be between 1 and 4000")
         self._rate_limiter = MessageRateLimiter(config.DISCORD_MESSAGE_RATE_LIMIT_PER_MINUTE)
         self.on_state_change = None
+        # Audit approval relay hook. Reactions go to plain code, never to the AI.
+        self.reaction_handler = None
+        self.audit_channel_id = str(getattr(config, "RATIAUDIT_DISCORD_CHANNEL_ID", "") or "").strip()
         self.client = None
         self._task = None
         self._ready = asyncio.Event()
@@ -59,6 +62,7 @@ class DiscordObserver(Integration):
         intents.guilds = True
         intents.guild_messages = True
         intents.message_content = self.message_content_enabled
+        intents.guild_reactions = bool(self.audit_channel_id)
         self.client = discord.Client(
             intents=intents, allowed_mentions=discord.AllowedMentions.none(),
             max_messages=100, member_cache_flags=discord.MemberCacheFlags.none(),
@@ -90,6 +94,11 @@ class DiscordObserver(Integration):
         async def on_raw_bulk_message_delete(payload):
             for message_id in payload.message_ids:
                 self._delete_observation(payload.guild_id, payload.channel_id, message_id)
+
+        @self.client.event
+        async def on_raw_reaction_add(payload):
+            if self.reaction_handler and str(payload.channel_id) == self.audit_channel_id:
+                await self.reaction_handler(payload)
 
         @self.client.event
         async def on_error(event, *args, **kwargs):
@@ -153,6 +162,8 @@ class DiscordObserver(Integration):
         return bool(request and request[0] == str(channel_id) and str(message_id) not in self._replies)
 
     def _configured_source(self, guild_id, channel_id):
+        if self.audit_channel_id and str(channel_id) == self.audit_channel_id:
+            return False
         return str(guild_id) in self.allowed_guild_ids and str(channel_id) in self.allowed_channel_ids
 
     @staticmethod
