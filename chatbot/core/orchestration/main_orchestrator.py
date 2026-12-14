@@ -493,6 +493,7 @@ class MainOrchestrator:
         self.farcaster_observer: Optional[FarcasterObserver] = None
         self.telegram_observer: Optional[TelegramObserver] = None
         self.discord_observer: Optional[DiscordObserver] = None
+        self.audit_relay = None
         
         # NFT and eligibility services
         self.base_nft_service: Optional[BaseNFTService] = None
@@ -704,6 +705,9 @@ class MainOrchestrator:
             
             # Initialize external observers (legacy method for backward compatibility)
             await self._initialize_observers()
+
+            # Human approval relay for ratiaudit leads (plain code, no AI)
+            await self._start_audit_relay()
             
             # Register integrations from environment variables
             await self._register_integrations_from_env()
@@ -790,6 +794,10 @@ class MainOrchestrator:
 
         if self.telegram_observer:
             await self.telegram_observer.stop()
+
+        if self.audit_relay:
+            await self.audit_relay.stop()
+            self.audit_relay = None
 
         if self.discord_observer:
             await self.discord_observer.stop()
@@ -1022,6 +1030,29 @@ class MainOrchestrator:
         
         # Configure critical node pinning based on active integrations
         self._configure_critical_node_pinning()
+
+    async def _start_audit_relay(self) -> None:
+        """Start the ratiaudit lead approval relay when it is configured.
+
+        The relay is deliberately kept out of the action context and the tool
+        registry: the AI cannot see the cards or record a decision.
+        """
+        from ...integrations.audit_approvals import build_relay
+
+        try:
+            relay = build_relay(settings, self.config.db_path, self.discord_observer, self.matrix_observer)
+            if relay is None:
+                return
+            if self.discord_observer and "discord" in relay.platforms:
+                self.discord_observer.reaction_handler = relay.on_discord_reaction
+            if self.matrix_observer and "matrix" in relay.platforms:
+                self.matrix_observer.reaction_handler = relay.on_matrix_reaction
+            # Privacy checks run in the background; until they pass, no card is
+            # posted and every reaction is ignored.
+            relay.start()
+            self.audit_relay = relay
+        except Exception:
+            logger.exception("Audit approval relay failed to start; continuing without it")
 
     async def _update_action_context_integrations(self) -> None:
         """Update action context with properly connected integrations from IntegrationManager."""

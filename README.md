@@ -1,6 +1,7 @@
 # 🤖 Chatbot System
 
 For Discord community chat, follow the [Discord setup guide](docs/DISCORD_SETUP.md).
+To approve ratiaudit leads from Discord or Matrix, follow [Audit lead approvals](docs/AUDIT_APPROVALS.md).
 
 A sophisticated, context-aware chatbot system with dynamic tool-based architecture, multi-platform integration, and advanced conversation state management. Built for intelligent conversations across Matrix and Farcaster platforms with comprehensive AI-driven decision making.
 

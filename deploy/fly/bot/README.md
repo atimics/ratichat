@@ -85,6 +85,14 @@ Telegram secrets are optional:
 - `TELEGRAM_ALLOWED_CHAT_IDS`
 - `TELEGRAM_ALLOWED_SENDER_IDS`
 
+Audit lead approval values are optional (see
+[Audit lead approvals](../../../docs/AUDIT_APPROVALS.md)):
+
+- `RATIAUDIT_GITHUB_TOKEN`: fine-grained token, Issues read/write on
+  `cenetex/ratiaudit` only
+- `RATIAUDIT_DISCORD_CHANNEL_ID` and `RATIAUDIT_APPROVER_DISCORD_IDS`
+- `RATIAUDIT_MATRIX_ROOM_ID` and `RATIAUDIT_APPROVER_MATRIX_IDS`
+
 The GitHub production environment needs one Actions secret:
 
 - `FLY_RATICHAT_BOT_DEPLOY_TOKEN`: an app-scoped Fly deploy token with a short
