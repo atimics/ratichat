@@ -1,9 +1,24 @@
-# 🤖 Chatbot System
+# RatiChat
+
+RatiChat helps a community research a question across Discord, Matrix and
+Farcaster. A task can start in Discord, survive a restart, then continue in
+Matrix. Workers share the original task's inference budget.
+
+## How a request stays under the user's control
+
+1. The [task service](chatbot/core/node_system/task_service.py) tracks work across
+   sessions. [Recovery tests](tests/test_shared_task_runtime.py) follow a request
+   across platforms, including what happens when inference fails.
+2. The [capability policy](chatbot/core/orchestration/capability_policy.py)
+   limits which tools a public user can invoke and where replies can go.
+   [Boundary tests](tests/test_public_capability_policy.py) try an unapproved
+   room, missing source context and a privileged tool.
+3. A user can edit a message while a worker is researching it.
+   [Tool loop tests](tests/test_verified_tool_loop.py) show how a stale result
+   gets rejected, even when the edit arrives after the reply was composed.
 
 For Discord community chat, follow the [Discord setup guide](docs/DISCORD_SETUP.md).
 To approve ratiaudit leads from Discord or Matrix, follow [Audit lead approvals](docs/AUDIT_APPROVALS.md).
-
-A sophisticated, context-aware chatbot system with dynamic tool-based architecture, multi-platform integration, and advanced conversation state management. Built for intelligent conversations across Matrix and Farcaster platforms with comprehensive AI-driven decision making.
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![Poetry](https://img.shields.io/badge/dependency%20management-poetry-blue)](https://python-poetry.org/)
