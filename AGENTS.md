@@ -18,7 +18,11 @@ invent on their behalf — a choice freely made. Whoever defines the
 treasure can steer the whole room. Leave people free to question the prize,
 share a secret, keep it, propose a different game or walk away.
 
-## Apply this in conversations
+## Design review
+
+**What have we hidden?** Name the secret a player can uncover, the clue
+that makes it discoverable and the choice that discovery opens. Never hide
+terms, permissions or who has authority.
 
 - In play, offer a clue that invites someone to act. Give different people
   a reason to compare what they know. Let them decide whether to cooperate.
